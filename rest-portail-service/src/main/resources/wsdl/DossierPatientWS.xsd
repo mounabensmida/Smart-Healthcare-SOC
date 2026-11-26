@@ -1,0 +1,252 @@
+<?xml version='1.0' encoding='UTF-8'?><!-- Published by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is XML-WS Runtime 4.0.3 git-revision#a57c222. --><xs:schema xmlns:tns="http://ws.dossier.smarthealthcare.tn/" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.0" targetNamespace="http://ws.dossier.smarthealthcare.tn/">
+
+<xs:element name="DossierFault" type="tns:DossierException"/>
+
+<xs:element name="changerStatutFeuille" type="tns:changerStatutFeuille"/>
+
+<xs:element name="changerStatutFeuilleResponse" type="tns:changerStatutFeuilleResponse"/>
+
+<xs:element name="comparerGaranties" type="tns:comparerGaranties"/>
+
+<xs:element name="comparerGarantiesResponse" type="tns:comparerGarantiesResponse"/>
+
+<xs:element name="consulterActesPatient" type="tns:consulterActesPatient"/>
+
+<xs:element name="consulterActesPatientResponse" type="tns:consulterActesPatientResponse"/>
+
+<xs:element name="consulterHistoriqueMedical" type="tns:consulterHistoriqueMedical"/>
+
+<xs:element name="consulterHistoriqueMedicalResponse" type="tns:consulterHistoriqueMedicalResponse"/>
+
+<xs:element name="consulterJournal" type="tns:consulterJournal"/>
+
+<xs:element name="consulterJournalResponse" type="tns:consulterJournalResponse"/>
+
+<xs:element name="emettreFeuilleDeSoins" type="tns:emettreFeuilleDeSoins"/>
+
+<xs:element name="emettreFeuilleDeSoinsResponse" type="tns:emettreFeuilleDeSoinsResponse"/>
+
+<xs:element name="enregistrerActeMedical" type="tns:enregistrerActeMedical"/>
+
+<xs:element name="enregistrerActeMedicalResponse" type="tns:enregistrerActeMedicalResponse"/>
+
+<xs:element name="verifierDroitsCNAM" type="tns:verifierDroitsCNAM"/>
+
+<xs:element name="verifierDroitsCNAMResponse" type="tns:verifierDroitsCNAMResponse"/>
+
+<xs:complexType name="changerStatutFeuille">
+<xs:sequence>
+<xs:element name="numeroFeuille" type="xs:string" minOccurs="0"/>
+<xs:element name="nouveauStatut" type="tns:statutFeuille" minOccurs="0"/>
+<xs:element name="motif" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="changerStatutFeuilleResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:feuilleSoins" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="feuilleSoins">
+<xs:sequence>
+<xs:element name="id" type="xs:long" minOccurs="0"/>
+<xs:element name="numero" type="xs:string" minOccurs="0"/>
+<xs:element name="identifiantPatient" type="xs:string" minOccurs="0"/>
+<xs:element name="priseEnCharge" type="xs:string" minOccurs="0"/>
+<xs:element name="statut" type="tns:statutFeuille" minOccurs="0"/>
+<xs:element name="montantTotal" type="xs:double"/>
+<xs:element name="montantRembourse" type="xs:double"/>
+<xs:element name="dateEmission" type="xs:dateTime" minOccurs="0"/>
+<xs:element name="empreinte" type="xs:string" minOccurs="0"/>
+<xs:element name="motifRejet" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="DossierException">
+<xs:sequence>
+<xs:element name="message" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="emettreFeuilleDeSoins">
+<xs:sequence>
+<xs:element name="identifiantPatient" type="xs:string" minOccurs="0"/>
+<xs:element name="referenceActe" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+<xs:element name="brouillon" type="xs:boolean"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="emettreFeuilleDeSoinsResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:feuilleSoins" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="consulterActesPatient">
+<xs:sequence>
+<xs:element name="identifiantPatient" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="consulterActesPatientResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:acteMedical" minOccurs="0" maxOccurs="unbounded"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="acteMedical">
+<xs:sequence>
+<xs:element name="id" type="xs:long" minOccurs="0"/>
+<xs:element name="reference" type="xs:string" minOccurs="0"/>
+<xs:element name="identifiantPatient" type="xs:string" minOccurs="0"/>
+<xs:element name="praticien" type="xs:string" minOccurs="0"/>
+<xs:element name="lettreCle" type="tns:lettreCle" minOccurs="0"/>
+<xs:element name="coefficient" type="xs:double"/>
+<xs:element name="montant" type="xs:double"/>
+<xs:element name="dateActe" type="xs:dateTime" minOccurs="0"/>
+<xs:element name="numeroFeuille" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="verifierDroitsCNAM">
+<xs:sequence>
+<xs:element name="identifiantPatient" type="xs:string" minOccurs="0"/>
+<xs:element name="matriculeAssure" type="xs:string" minOccurs="0"/>
+<xs:element name="lettreCle" type="tns:lettreCle" minOccurs="0"/>
+<xs:element name="coefficient" type="xs:double"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="verifierDroitsCNAMResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:resultatVerification" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="resultatVerification">
+<xs:sequence>
+<xs:element name="eligible" type="xs:boolean"/>
+<xs:element name="identifiantPatient" type="xs:string" minOccurs="0"/>
+<xs:element name="priseEnCharge" type="xs:string" minOccurs="0"/>
+<xs:element name="taux" type="xs:double"/>
+<xs:element name="montantActe" type="xs:double"/>
+<xs:element name="montantRembourse" type="xs:double"/>
+<xs:element name="motifs" type="tns:motifRefus" nillable="true" minOccurs="0" maxOccurs="unbounded"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="consulterJournal">
+<xs:sequence>
+<xs:element name="utilisateur" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="consulterJournalResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:operation" minOccurs="0" maxOccurs="unbounded"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="operation">
+<xs:sequence>
+<xs:element name="id" type="xs:long" minOccurs="0"/>
+<xs:element name="dateOperation" type="xs:dateTime" minOccurs="0"/>
+<xs:element name="utilisateur" type="xs:string" minOccurs="0"/>
+<xs:element name="type" type="xs:string" minOccurs="0"/>
+<xs:element name="reference" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="consulterHistoriqueMedical">
+<xs:sequence>
+<xs:element name="identifiantPatient" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="consulterHistoriqueMedicalResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:historiqueMedical" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="historiqueMedical">
+<xs:sequence>
+<xs:element name="identifiantPatient" type="xs:string" minOccurs="0"/>
+<xs:element name="actes" type="tns:acteMedical" nillable="true" minOccurs="0" maxOccurs="unbounded"/>
+<xs:element name="feuilles" type="tns:feuilleSoins" nillable="true" minOccurs="0" maxOccurs="unbounded"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="enregistrerActeMedical">
+<xs:sequence>
+<xs:element name="identifiantPatient" type="xs:string" minOccurs="0"/>
+<xs:element name="praticien" type="xs:string" minOccurs="0"/>
+<xs:element name="lettreCle" type="tns:lettreCle" minOccurs="0"/>
+<xs:element name="coefficient" type="xs:double"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="enregistrerActeMedicalResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:acteMedical" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="comparerGaranties">
+<xs:sequence>
+<xs:element name="identifiantPatient" type="xs:string" minOccurs="0"/>
+<xs:element name="lettreCle" type="tns:lettreCle" minOccurs="0"/>
+<xs:element name="coefficient" type="xs:double"/>
+<xs:element name="priseEnChargeA" type="xs:string" minOccurs="0"/>
+<xs:element name="priseEnChargeB" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="comparerGarantiesResponse">
+<xs:sequence>
+<xs:element name="return" type="tns:comparaisonGaranties" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="comparaisonGaranties">
+<xs:sequence>
+<xs:element name="garantieA" type="tns:resultatVerification" minOccurs="0"/>
+<xs:element name="garantieB" type="tns:resultatVerification" minOccurs="0"/>
+<xs:element name="recommandation" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:simpleType name="statutFeuille">
+<xs:restriction base="xs:string">
+<xs:enumeration value="BROUILLON"/>
+<xs:enumeration value="EMISE"/>
+<xs:enumeration value="VALIDEE"/>
+<xs:enumeration value="REJETEE"/>
+</xs:restriction>
+</xs:simpleType>
+
+<xs:simpleType name="lettreCle">
+<xs:restriction base="xs:string">
+<xs:enumeration value="C"/>
+<xs:enumeration value="CS"/>
+<xs:enumeration value="V"/>
+<xs:enumeration value="K"/>
+<xs:enumeration value="Z"/>
+<xs:enumeration value="B"/>
+<xs:enumeration value="AMI"/>
+<xs:enumeration value="AMK"/>
+<xs:enumeration value="D"/>
+</xs:restriction>
+</xs:simpleType>
+
+<xs:simpleType name="motifRefus">
+<xs:restriction base="xs:string">
+<xs:enumeration value="DROITS_EXPIRES"/>
+<xs:enumeration value="PRESTATION_NON_COUVERTE"/>
+<xs:enumeration value="PLAFOND_DEPASSE"/>
+<xs:enumeration value="PATIENT_NON_ELIGIBLE"/>
+<xs:enumeration value="INFORMATIONS_INVALIDES"/>
+</xs:restriction>
+</xs:simpleType>
+</xs:schema>

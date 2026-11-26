@@ -1,0 +1,129 @@
+# =====================================================================
+# Smart Healthcare - orchestration Docker
+#   docker compose up --build      puis   http://localhost:8090 (API Gateway)
+#
+# - Chaque microservice a SA propre base PostgreSQL (aucune base partagée).
+# - Seule la Gateway est accessible depuis l'extérieur (port 8090) ;
+#   les services et les bases sont sur le réseau interne "backend".
+# - Ajouter GraphQL ou gRPC = ajouter un bloc de service (voir en bas),
+#   sans modifier les conteneurs existants.
+# =====================================================================
+
+services:
+
+  # ---------------------------------------------------------------- bases de données
+  dossier-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: dossier
+      POSTGRES_USER: smarthealth
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smarthealth}
+    volumes:
+      - dossier-data:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smarthealth -d dossier"]
+      interval: 5s
+      retries: 10
+
+  auth-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: auth
+      POSTGRES_USER: smarthealth
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smarthealth}
+    volumes:
+      - auth-data:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smarthealth -d auth"]
+      interval: 5s
+      retries: 10
+
+  portail-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: portail
+      POSTGRES_USER: smarthealth
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smarthealth}
+    volumes:
+      - portail-data:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smarthealth -d portail"]
+      interval: 5s
+      retries: 10
+
+  # ---------------------------------------------------------------- microservices
+  soap-dossier-service:
+    build: ./soap-dossier-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://dossier-db:5432/dossier
+      SPRING_DATASOURCE_USERNAME: smarthealth
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-smarthealth}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    depends_on:
+      dossier-db:
+        condition: service_healthy
+    networks: [backend]
+
+  auth-service:
+    build: ./auth-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://auth-db:5432/auth
+      SPRING_DATASOURCE_USERNAME: smarthealth
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-smarthealth}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    depends_on:
+      auth-db:
+        condition: service_healthy
+    networks: [backend]
+
+  rest-portail-service:
+    build: ./rest-portail-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://portail-db:5432/portail
+      SPRING_DATASOURCE_USERNAME: smarthealth
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-smarthealth}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://auth-service:8083/api/auth/jwks
+      DOSSIER_SOAP_URL: http://soap-dossier-service:8081/DossierPatientWS   # appel direct (réseau interne)
+    depends_on:
+      portail-db:
+        condition: service_healthy
+      soap-dossier-service:
+        condition: service_started
+      auth-service:
+        condition: service_started
+    networks: [backend]
+
+  api-gateway:
+    build: ./api-gateway
+    environment:
+      AUTH_URL: http://auth-service:8083
+      REST_URL: http://rest-portail-service:8082
+      SOAP_URL: http://soap-dossier-service:8081
+    ports:
+      - "8090:8090"          # seul port exposé sur le PC
+    depends_on:
+      - auth-service
+      - rest-portail-service
+      - soap-dossier-service
+    networks: [frontend, backend]
+
+  # ---------------------------------------------------------------- phases suivantes (non développées)
+  # graphql-dashboard-service:
+  #   build: ./graphql-dashboard-service
+  #   networks: [backend]
+  # grpc-telemetrie-service:
+  #   build: ./grpc-telemetrie-service
+  #   networks: [backend]
+
+networks:
+  frontend:     # côté client : la Gateway
+  backend:      # interne : services et bases de données
+
+volumes:
+  dossier-data:
+  auth-data:
+  portail-data:

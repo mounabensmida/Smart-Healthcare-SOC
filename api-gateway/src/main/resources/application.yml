@@ -1,0 +1,79 @@
+# =====================================================================
+# API Gateway : point d'entrée unique du client Web (port 8090 ;
+# le port 8080 est déjà utilisé sur ce PC par Oracle Database).
+# Ajouter un microservice (GraphQL, gRPC) = ajouter une route ici,
+# sans modifier le code des services existants.
+# =====================================================================
+server:
+  port: 8090
+
+# Délai maximal d'attente d'un service avant la réponse de repli (1 s par défaut, trop court
+# pour une réservation qui appelle aussi le service SOAP)
+resilience4j:
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 10s
+
+spring:
+  application:
+    name: api-gateway
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${AUTH_URL:http://localhost:8083}/api/auth/jwks
+          authorities-claim-name: roles
+          authority-prefix: ROLE_
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # Autorise le futur client Web (navigateur) à appeler la Gateway
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowed-origins: "*"
+                allowed-methods: "*"
+                allowed-headers: "*"
+
+          routes:
+            # Authentification (public)
+            - id: auth-service
+              uri: ${AUTH_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/auth/**
+
+            # Service SOAP Dossier Patient (médecins et administrateurs)
+            - id: soap-dossier-service
+              uri: ${SOAP_URL:http://localhost:8081}
+              predicates:
+                - Path=/DossierPatientWS/**,/DossierPatientWS
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: soap
+                    fallbackUri: forward:/fallback/soap
+
+            # Service REST Portail Patient (toutes les autres URL /api/**)
+            - id: rest-portail-service
+              uri: ${REST_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: rest
+                    fallbackUri: forward:/fallback/rest
+
+            # --- Phases suivantes (non développées) : il suffira d'ajouter par exemple ---
+            # - id: graphql-dashboard-service
+            #   uri: http://localhost:8084
+            #   predicates:
+            #     - Path=/graphql/**
+            # - id: grpc-telemetrie-service
+            #   uri: http://localhost:9090
+            #   predicates:
+            #     - Path=/telemetrie/**

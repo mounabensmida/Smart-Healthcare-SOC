@@ -1,0 +1,28 @@
+# Build
+target/
+*.class
+*.log
+
+# IDE (Spring Tools / Eclipse, IntelliJ, VS Code)
+.classpath
+.project
+.settings/
+.factorypath
+.sts4-cache/
+.idea/
+*.iml
+.vscode/
+
+# Secrets locaux (seul .env.example est versionné)
+.env
+
+# LaTeX
+docs/rapport/*.aux
+docs/rapport/*.log
+docs/rapport/*.out
+docs/rapport/*.toc
+docs/rapport/*.lof
+docs/rapport/*.lot
+docs/rapport/*.synctex.gz
+docs/rapport/*.fdb_latexmk
+docs/rapport/*.fls
