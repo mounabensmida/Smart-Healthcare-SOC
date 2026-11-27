@@ -57,6 +57,12 @@ spring:
                     name: soap
                     fallbackUri: forward:/fallback/soap
 
+            # Service de démonstration de l'extensibilité (ajouté sans modifier les autres services)
+            - id: extension-demo-service
+              uri: ${EXTENSION_URL:http://localhost:8095}
+              predicates:
+                - Path=/api/extension/**
+
             # Service REST Portail Patient (toutes les autres URL /api/**)
             - id: rest-portail-service
               uri: ${REST_URL:http://localhost:8082}

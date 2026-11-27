@@ -103,6 +103,7 @@ services:
       AUTH_URL: http://auth-service:8083
       REST_URL: http://rest-portail-service:8082
       SOAP_URL: http://soap-dossier-service:8081
+      EXTENSION_URL: http://extension-demo-service:8095
     ports:
       - "8090:8090"          # seul port exposé sur le PC
     depends_on:
@@ -110,6 +111,11 @@ services:
       - rest-portail-service
       - soap-dossier-service
     networks: [frontend, backend]
+
+  # ---------------------------------------------------------------- démonstration de l'extensibilité
+  extension-demo-service:
+    build: ./extension-demo-service
+    networks: [backend]
 
   # ---------------------------------------------------------------- phases suivantes (non développées)
   # graphql-dashboard-service:
