@@ -22,5 +22,6 @@
         <module>auth-service</module>
         <module>rest-portail-service</module>
         <module>api-gateway</module>
+        <module>extension-demo-service</module>
     </modules>
 </project>
