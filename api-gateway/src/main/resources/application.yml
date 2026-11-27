@@ -68,12 +68,16 @@ spring:
                     name: rest
                     fallbackUri: forward:/fallback/rest
 
-            # --- Phases suivantes (non développées) : il suffira d'ajouter par exemple ---
-            # - id: graphql-dashboard-service
-            #   uri: http://localhost:8084
-            #   predicates:
-            #     - Path=/graphql/**
-            # - id: grpc-telemetrie-service
-            #   uri: http://localhost:9090
-            #   predicates:
-            #     - Path=/telemetrie/**
+            # Service GraphQL Tableau de Bord Médical (médecins et administrateurs)
+            - id: graphql-dashboard-service
+              uri: ${GRAPHQL_URL:http://localhost:8084}
+              predicates:
+                - Path=/graphql
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: graphql
+                    fallbackUri: forward:/fallback/rest
+
+            # Le service gRPC (port 9090, HTTP/2) ne passe pas par la Gateway :
+            # les capteurs IoT et la centrale de surveillance s'y connectent directement.

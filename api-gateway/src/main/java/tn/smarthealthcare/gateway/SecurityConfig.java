@@ -24,6 +24,8 @@ public class SecurityConfig {
                 // le WSDL est public (documentation du contrat), les appels SOAP sont réservés
                 .pathMatchers(HttpMethod.GET, "/DossierPatientWS").permitAll()
                 .pathMatchers("/DossierPatientWS/**", "/DossierPatientWS").hasAnyRole("MEDECIN", "ADMINISTRATEUR")
+                // tableau de bord GraphQL
+                .pathMatchers("/graphql").hasAnyRole("MEDECIN", "ADMINISTRATEUR")
                 .anyExchange().authenticated())
             .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()));
         return http.build();

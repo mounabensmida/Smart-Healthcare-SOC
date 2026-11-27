@@ -1,4 +1,4 @@
-# Smart Healthcare — Plateforme d'Hôpital Connecté (phase 1 : SOAP + REST)
+# Smart Healthcare — Plateforme d'Hôpital Connecté (SOAP, REST, GraphQL, gRPC)
 
 Projet Service Oriented Computing 2026-2027. Spring Boot 3.5, Java 17, Maven.
 
@@ -7,24 +7,26 @@ Projet Service Oriented Computing 2026-2027. Spring Boot 3.5, Java 17, Maven.
 | `soap-dossier-service` | SOAP / JAX-WS | 8081 | Dossier patient et facturation assurance |
 | `auth-service` | REST + JWT | 8083 | Connexion et émission des jetons |
 | `rest-portail-service` | REST (Spring MVC) | 8082 | Portail patient et rendez-vous |
+| `graphql-dashboard-service` | GraphQL (Spring for GraphQL) | 8084 | Tableau de bord médical |
+| `grpc-telemetrie-service` | gRPC (Protobuf, HTTP/2) | 9090 | Télémétrie IoT et alertes temps réel |
 | `api-gateway` | Spring Cloud Gateway | 8090 | point d'entrée unique (8080 est pris par Oracle sur ce PC) |
-| GraphQL, gRPC | — | — | phases suivantes |
 
 ## Lancer sans Docker
 
 Spring Tools : *File → Import → Existing Maven Projects* → sélectionner ce dossier, puis démarrer les
-trois applications depuis le Boot Dashboard (bases H2 en mémoire, aucune installation nécessaire).
+applications depuis le Boot Dashboard (bases H2 en mémoire, aucune installation nécessaire).
 
 ## Lancer avec Docker
 
 Prérequis : Docker Desktop démarré.
 
 ```bash
-mvn package -DskipTests      # compile les 4 jars (à refaire après chaque modification du code)
-docker compose up --build    # 3 bases PostgreSQL + 4 services
+mvn package -DskipTests      # compile les 6 jars (à refaire après chaque modification du code)
+docker compose up --build    # 4 bases PostgreSQL + 6 services
 ```
 
-- Seule la Gateway est accessible : `http://localhost:8090` (les services et les bases sont sur le réseau interne).
+- Accès : la Gateway `http://localhost:8090` et le serveur gRPC `localhost:9090` (capteurs IoT) ;
+  les autres services et les bases sont sur le réseau interne.
 - Chaque service a sa propre base PostgreSQL ; les données sont conservées dans des volumes Docker.
 - Arrêter : `Ctrl+C` puis `docker compose down` (ajouter `-v` pour effacer aussi les données).
 
@@ -38,6 +40,9 @@ Toutes les requêtes du client passent par `http://localhost:8090` :
 | `/api/**` | rest-portail-service | jeton JWT |
 | `/DossierPatientWS?wsdl` | soap-dossier-service | public (contrat) |
 | `/DossierPatientWS` (POST SOAP) | soap-dossier-service | MEDECIN, ADMINISTRATEUR |
+| `/graphql` (POST) | graphql-dashboard-service | MEDECIN, ADMINISTRATEUR |
+
+Le service gRPC ne passe pas par la Gateway (HTTP/2) : les capteurs s'y connectent directement sur le port 9090.
 
 La Gateway vérifie le jeton, ajoute l'en-tête `X-Utilisateur` (traçabilité SOAP, impossible à falsifier
 par le client) et renvoie une réponse de repli 503 si un service est arrêté : JSON pour REST, SOAP Fault pour SOAP.
@@ -87,6 +92,40 @@ Réservation : le portail appelle `verifierDroitsCNAM` (client généré par wsi
 `201` CONFIRME · `422` refus d'assurance avec motifs · `409` créneau déjà pris ·
 `202` EN_ATTENTE si le service SOAP ne répond pas (revérification automatique toutes les 2 minutes).
 
+## Service GraphQL (comme le TP BookDetails)
+
+- Schéma (SDL) : `graphql-dashboard-service/src/main/resources/graphql/schema.graphqls`
+- GraphiQL : <http://localhost:8084/graphiql> (lancé depuis STS ; mettre `{"Authorization": "Bearer <jeton médecin>"}` dans l'onglet *Headers*)
+- Via la Gateway : `POST http://localhost:8090/graphql` avec un jeton `medecin01` ou `admin01`.
+
+```graphql
+{ patient(id: "100000000001") {
+    nom service niveauRisque
+    constantes(dernieres: 2) { frequenceCardiaque saturationO2 date }
+    alertes { type niveau message }
+    traitements { medicament posologie }
+    historiqueSoins(limit: 3, offset: 0) { date type }
+} }
+```
+
+```graphql
+{ patients(service: "Cardiologie", niveauRisque: ELEVE) { id prenom pathologie } }
+```
+
+```graphql
+mutation { ajouterAlerte(alerte: {patientId: "100000000004", type: CHUTE, niveau: CRITIQUE, message: "Chute"}) { id date } }
+```
+
+## Service gRPC (comme le cours banqueService)
+
+- Contrat : `grpc-telemetrie-service/src/main/resources/telemetrie.proto` (compilé par Maven *validate* / *package*)
+- 4 modèles : `AnalyserMesure` (unaire), `SuivreAlertes` (streaming serveur), `EnvoyerLot` (streaming client),
+  `Surveiller` (bidirectionnel).
+- Seuils fictifs : FC > 120 ou < 40 → CRISE_CARDIAQUE ; SpO2 < 90 → DETRESSE_RESPIRATOIRE ; chute → CHUTE (CRITIQUE) ;
+  température > 39 → FIEVRE (ATTENTION).
+- Démonstration (serveur démarré) : lancer `client/CentraleSurveillance` puis `client/CapteurVirtuel`
+  (*Run As → Java Application*). Test possible aussi avec Postman (*New → gRPC*, importer le `.proto`, `localhost:9090`).
+
 ## Tests
 
-`mvn test` depuis la racine (ou dans chaque service).
+`mvn test` depuis la racine (ou dans chaque service) : 31 tests (SOAP 7, auth 3, REST 8, Gateway 5, GraphQL 5, gRPC 3).

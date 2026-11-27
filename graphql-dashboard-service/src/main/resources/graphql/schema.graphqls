@@ -1,0 +1,74 @@
+# =====================================================================
+# Schéma GraphQL (SDL) du Tableau de Bord Médical
+# Une seule requête peut récupérer le profil, les dernières constantes,
+# les alertes récentes et le traitement en cours d'un patient.
+# =====================================================================
+
+type Query {
+    # Dossier d'un patient (le client choisit les champs qu'il veut recevoir)
+    patient(id: ID!): Patient
+    # Filtrage dynamique : chaque argument est facultatif
+    patients(service: String, pathologie: String, niveauRisque: NiveauRisque): [Patient!]!
+}
+
+type Mutation {
+    # Ajout d'une alerte (utilisée plus tard par l'orchestrateur après une alerte gRPC)
+    ajouterAlerte(alerte: AlerteInput!): Alerte!
+}
+
+type Patient {
+    id: ID!
+    nom: String!
+    prenom: String!
+    service: String!
+    pathologie: String
+    niveauRisque: NiveauRisque!
+    # Champs résolus seulement s'ils sont demandés (@SchemaMapping)
+    constantes(dernieres: Int = 3): [ConstanteVitale!]!
+    alertes(recentes: Int = 5): [Alerte!]!
+    traitements: [Traitement!]!
+    # Historique par morceaux pour ne pas surcharger la bande passante
+    historiqueSoins(limit: Int = 5, offset: Int = 0): [Soin!]!
+}
+
+type ConstanteVitale {
+    id: ID!
+    frequenceCardiaque: Int!
+    saturationO2: Int!
+    temperature: Float!
+    date: String!
+}
+
+type Alerte {
+    id: ID!
+    patientId: ID!
+    type: TypeAlerte!
+    niveau: NiveauAlerte!
+    message: String
+    date: String!
+}
+
+type Traitement {
+    id: ID!
+    medicament: String!
+    posologie: String!
+}
+
+type Soin {
+    id: ID!
+    date: String!
+    type: String!
+    description: String
+}
+
+# Type d'entrée : sert uniquement d'argument (séparation lecture / écriture)
+input AlerteInput {
+    patientId: ID!
+    type: TypeAlerte!
+    niveau: NiveauAlerte!
+    message: String
+}
+
+enum NiveauRisque { FAIBLE MOYEN ELEVE }
+enum NiveauAlerte { ATTENTION CRITIQUE }
+enum TypeAlerte { CRISE_CARDIAQUE DETRESSE_RESPIRATOIRE CHUTE FIEVRE }

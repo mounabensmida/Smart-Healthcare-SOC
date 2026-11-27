@@ -28,6 +28,12 @@ class GatewayTest {
     }
 
     @Test
+    void unPatientNePeutPasAppelerLeTableauDeBordGraphQL() {
+        client.mutateWith(mockJwt().authorities(new SimpleGrantedAuthority("ROLE_PATIENT")))
+                .post().uri("/graphql").exchange().expectStatus().isForbidden();
+    }
+
+    @Test
     void repliSoapAuFormatSoapFault() {
         client.get().uri("/fallback/soap").exchange()
                 .expectStatus().isEqualTo(503)
