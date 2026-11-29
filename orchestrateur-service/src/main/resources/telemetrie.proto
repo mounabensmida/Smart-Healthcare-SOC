@@ -1,0 +1,73 @@
+// =====================================================================
+// Contrat gRPC du service Télémétrie Médicale & Alertes Urgences
+// (équivalent du WSDL pour SOAP). Les 4 modèles de communication du cours.
+// =====================================================================
+syntax = "proto3";
+
+package telemetrie;
+
+option java_package = "tn.smarthealthcare.telemetrie.stub";
+option java_outer_classname = "Telemetrie";
+
+import "google/protobuf/timestamp.proto";
+
+// ----------------------------------------------------------------- service
+service TelemetrieService {
+  // Unaire : une mesure -> une alerte (analyse immédiate)
+  rpc AnalyserMesure (Mesure) returns (Alerte);
+
+  // Streaming serveur : la centrale de surveillance s'abonne et reçoit les alertes en temps réel
+  rpc SuivreAlertes (SuiviRequest) returns (stream Alerte);
+
+  // Streaming client : un capteur envoie un lot de mesures, puis reçoit un bilan
+  rpc EnvoyerLot (stream Mesure) returns (Bilan);
+
+  // Bidirectionnel : le capteur envoie en continu, le serveur répond à chaque mesure
+  rpc Surveiller (stream Mesure) returns (stream Alerte);
+}
+
+// ----------------------------------------------------------------- énumérations
+enum NiveauAlerte {
+  NORMAL = 0;
+  ATTENTION = 1;
+  CRITIQUE = 2;
+}
+
+enum TypeAlerte {
+  AUCUNE = 0;
+  CRISE_CARDIAQUE = 1;
+  DETRESSE_RESPIRATOIRE = 2;
+  CHUTE = 3;
+  FIEVRE = 4;
+}
+
+// ----------------------------------------------------------------- messages
+// Mesure envoyée par un capteur IoT (fictif)
+message Mesure {
+  string identifiant_patient = 1;
+  string capteur_id = 2;
+  int32 frequence_cardiaque = 3;   // battements par minute
+  int32 saturation_o2 = 4;         // %
+  double temperature = 5;          // °C
+  bool chute = 6;                  // chute détectée par l'accéléromètre
+  google.protobuf.Timestamp horodatage = 7;
+}
+
+message Alerte {
+  string identifiant_patient = 1;
+  NiveauAlerte niveau = 2;
+  TypeAlerte type = 3;
+  string message = 4;
+  google.protobuf.Timestamp horodatage = 5;
+}
+
+message SuiviRequest {
+  string centrale = 1;             // nom de la centrale de surveillance
+}
+
+message Bilan {
+  int32 nombre_mesures = 1;
+  int32 nombre_alertes = 2;
+  double frequence_moyenne = 3;
+  repeated Alerte alertes = 4;     // alertes détectées dans le lot
+}

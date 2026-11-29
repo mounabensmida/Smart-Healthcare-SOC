@@ -13,7 +13,7 @@ Les blocs qui commencent par `@'` doivent être copiés jusqu'à la ligne `'@` c
 
 ---
 
-## Partie 1 : les tests automatiques (31 tests)
+## Partie 1 : les tests automatiques (47 tests)
 
 ```powershell
 mvn test
@@ -24,10 +24,11 @@ Résultat attendu à la fin :
 ```
 soap-dossier-service ...... SUCCESS   (7 tests)
 auth-service .............. SUCCESS   (3 tests)
-rest-portail-service ...... SUCCESS   (8 tests)
-api-gateway ............... SUCCESS   (5 tests)
-graphql-dashboard-service . SUCCESS   (5 tests)
+rest-portail-service ...... SUCCESS   (12 tests)
+api-gateway ............... SUCCESS   (9 tests)
+graphql-dashboard-service . SUCCESS   (7 tests)
 grpc-telemetrie-service ... SUCCESS   (3 tests)
+orchestrateur-service ..... SUCCESS   (6 tests)
 BUILD SUCCESS
 ```
 
@@ -42,10 +43,10 @@ double réservation (409), rôles, requêtes GraphQL, 4 modèles gRPC, etc.
 mvn package -DskipTests; docker compose up -d --build
 ```
 
-- `mvn package` fabrique les 6 fichiers `.jar` ;
-- `docker compose up -d` lance 4 bases PostgreSQL et 6 services en arrière-plan.
+- `mvn package` fabrique les 7 fichiers `.jar` ;
+- `docker compose up -d` lance 5 bases PostgreSQL et 7 services en arrière-plan.
 
-Attendre environ **1 minute**, puis vérifier que les 10 lignes sont `Up` :
+Attendre environ **1 minute**, puis vérifier que les 12 lignes sont `Up` :
 
 ```powershell
 docker compose ps
@@ -184,6 +185,48 @@ Attendu :
 - fenêtre 1 : **uniquement les 3 alertes critiques**, au moment où elles arrivent.
 
 Appuyer sur **Entrée** pour fermer chaque client.
+
+### 3.6 Repli de la Gateway (service arrêté)
+
+```powershell
+docker compose stop auth-service
+```
+
+```powershell
+Invoke-RestMethod -Method Post "$G/api/auth/login" -ContentType $J -Body $corps
+```
+
+Attendu : erreur **503** « Le service d'authentification est momentanément indisponible »
+(réponse de repli de la Gateway, au lieu d'une erreur technique). Redémarrer ensuite le service :
+
+```powershell
+docker compose start auth-service
+```
+
+### 3.7 Orchestrateur (partie A) : alerte gRPC → SOAP → REST → GraphQL
+
+Dans une **2ᵉ fenêtre**, lancer le capteur pour le patient fictif 100000000002 (droits expirés) :
+
+```powershell
+$jar = "grpc-telemetrie-service\target\grpc-telemetrie-service-1.0.0.jar"
+$L = "org.springframework.boot.loader.launch.PropertiesLauncher"
+$C = "-Dloader.main=tn.smarthealthcare.telemetrie.client.CapteurVirtuel"
+java -cp $jar $C $L 100000000002
+```
+
+Après « Fin. », dans la **1ʳᵉ fenêtre** (bloc 3.1 déjà fait), le suivi des prises en charge :
+
+```powershell
+$pec = Invoke-RestMethod "$G/api/prises-en-charge" -Headers $HM
+$pec | ForEach-Object { $_ } | Format-Table id, typeAlerte, droits, reference, etat
+```
+
+Attendu : 3 lignes `AMBULANCE-n`, droits `REFUSE` (l'ambulance part quand même), état `TERMINEE`.
+La fiche d'urgence sur le tableau de bord du médecin (fonction `Send-GraphQL` du 3.4) :
+
+```powershell
+Send-GraphQL '{ fichesUrgence(recentes: 3) { patient { prenom } type droits reference } }' $HM
+```
 
 ---
 

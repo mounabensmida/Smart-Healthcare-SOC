@@ -9,6 +9,7 @@ Projet Service Oriented Computing 2026-2027. Spring Boot 3.5, Java 17, Maven.
 | `rest-portail-service` | REST (Spring MVC) | 8082 | Portail patient et rendez-vous |
 | `graphql-dashboard-service` | GraphQL (Spring for GraphQL) | 8084 | Tableau de bord médical |
 | `grpc-telemetrie-service` | gRPC (Protobuf, HTTP/2) | 9090 | Télémétrie IoT et alertes temps réel |
+| `orchestrateur-service` | Orchestration (partie A) | 8085 | Workflow alerte gRPC → SOAP → REST → GraphQL |
 | `api-gateway` | Spring Cloud Gateway | 8090 | point d'entrée unique (8080 est pris par Oracle sur ce PC) |
 
 ## Lancer sans Docker
@@ -21,8 +22,8 @@ applications depuis le Boot Dashboard (bases H2 en mémoire, aucune installation
 Prérequis : Docker Desktop démarré.
 
 ```bash
-mvn package -DskipTests      # compile les 6 jars (à refaire après chaque modification du code)
-docker compose up --build    # 4 bases PostgreSQL + 6 services
+mvn package -DskipTests      # compile les 7 jars (à refaire après chaque modification du code)
+docker compose up --build    # 5 bases PostgreSQL + 7 services
 ```
 
 - Accès : la Gateway `http://localhost:8090` et le serveur gRPC `localhost:9090` (capteurs IoT) ;
@@ -41,11 +42,14 @@ Toutes les requêtes du client passent par `http://localhost:8090` :
 | `/DossierPatientWS?wsdl` | soap-dossier-service | public (contrat) |
 | `/DossierPatientWS` (POST SOAP) | soap-dossier-service | MEDECIN, ADMINISTRATEUR |
 | `/graphql` (POST) | graphql-dashboard-service | MEDECIN, ADMINISTRATEUR |
+| `/api/prises-en-charge/**` | orchestrateur-service | MEDECIN, ADMINISTRATEUR |
+| `/api/urgences/**` | rest-portail-service | ADMINISTRATEUR (compte `orchestrateur`) |
 
 Le service gRPC ne passe pas par la Gateway (HTTP/2) : les capteurs s'y connectent directement sur le port 9090.
 
 La Gateway vérifie le jeton, ajoute l'en-tête `X-Utilisateur` (traçabilité SOAP, impossible à falsifier
-par le client) et renvoie une réponse de repli 503 si un service est arrêté : JSON pour REST, SOAP Fault pour SOAP.
+par le client) et renvoie une réponse de repli 503 si un service est arrêté : JSON pour REST, auth et orchestrateur, SOAP Fault pour SOAP,
+tableau `errors` pour GraphQL.
 Le service REST appelle le service SOAP directement (réseau interne), sans passer par la Gateway.
 
 ## Service SOAP (JAX-WS, comme le TP SOAP2026)
@@ -67,7 +71,8 @@ Le service REST appelle le service SOAP directement (réseau interne), sans pass
 `POST http://localhost:8083/api/auth/login` avec `{"identifiant":"patient01","motDePasse":"Demo2026!"}`
 → renvoie un jeton à mettre dans l'en-tête `Authorization: Bearer <jeton>`.
 
-Comptes : `patient01`, `patient02`, `patient03`, `medecin01`, `medecin02`, `admin01` (mot de passe `Demo2026!`).
+Comptes : `patient01`, `patient02`, `patient03`, `medecin01`, `medecin02`, `admin01`, et le compte technique
+`orchestrateur` (mot de passe `Demo2026!`).
 
 ## Service REST
 
@@ -126,6 +131,24 @@ mutation { ajouterAlerte(alerte: {patientId: "100000000004", type: CHUTE, niveau
 - Démonstration (serveur démarré) : lancer `client/CentraleSurveillance` puis `client/CapteurVirtuel`
   (*Run As → Java Application*). Test possible aussi avec Postman (*New → gRPC*, importer le `.proto`, `localhost:9090`).
 
+## Orchestrateur (partie A)
+
+Workflow de prise en charge automatisée d'une alerte médicale à domicile :
+
+1. **gRPC** : l'orchestrateur s'abonne à `SuivreAlertes` (comme la centrale de surveillance) ;
+2. **SOAP** : `verifierDroitsCNAM` (le matricule est lu dans le portail REST) ;
+3. **REST** : alerte CRITIQUE → `POST /api/urgences/ambulances` ; alerte ATTENTION → `POST /api/urgences/rendez-vous`
+   (premier créneau libre) ;
+4. **GraphQL** : mutation `creerFicheUrgence` → fiche visible par le médecin (`fichesUrgence`, `Patient.fichesUrgence`).
+
+Règle fictive : l'ambulance part même si l'assurance refuse (urgence vitale). Si un service est en panne, l'étape est
+notée en erreur et le workflow continue (état `PARTIELLE`). Suivi : `GET /api/prises-en-charge` (via la Gateway).
+L'orchestrateur se connecte avec le compte technique `orchestrateur` (rôle ADMINISTRATEUR).
+
+Extensions sans modification du code existant : nouvelles classes `UrgenceController`, `UrgenceService`,
+`DemandeAmbulance` dans le portail REST ; nouveau fichier `urgence.graphqls` (`extend type`) et `FicheUrgenceController`
+dans le service GraphQL.
+
 ## Tests
 
-`mvn test` depuis la racine (ou dans chaque service) : 31 tests (SOAP 7, auth 3, REST 8, Gateway 5, GraphQL 5, gRPC 3).
+`mvn test` depuis la racine (ou dans chaque service) : 47 tests (SOAP 7, auth 3, REST 12, Gateway 9, GraphQL 7, gRPC 3, orchestrateur 6).

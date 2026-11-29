@@ -26,6 +26,9 @@ public class SecurityConfig {
                 .pathMatchers("/DossierPatientWS/**", "/DossierPatientWS").hasAnyRole("MEDECIN", "ADMINISTRATEUR")
                 // tableau de bord GraphQL
                 .pathMatchers("/graphql").hasAnyRole("MEDECIN", "ADMINISTRATEUR")
+                // orchestrateur (partie A) : suivi des prises en charge et URL d'urgence du portail
+                .pathMatchers("/api/prises-en-charge/**", "/api/prises-en-charge").hasAnyRole("MEDECIN", "ADMINISTRATEUR")
+                .pathMatchers("/api/urgences/**").hasRole("ADMINISTRATEUR")
                 .anyExchange().authenticated())
             .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()));
         return http.build();

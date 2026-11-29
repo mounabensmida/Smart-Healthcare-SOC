@@ -24,5 +24,6 @@
         <module>api-gateway</module>
         <module>graphql-dashboard-service</module>
         <module>grpc-telemetrie-service</module>
+        <module>orchestrateur-service</module>
     </modules>
 </project>

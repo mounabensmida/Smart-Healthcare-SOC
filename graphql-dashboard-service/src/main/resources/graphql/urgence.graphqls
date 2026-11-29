@@ -1,0 +1,48 @@
+# =====================================================================
+# Extension du schéma (partie A) : fiche d'intervention d'urgence,
+# créée par l'orchestrateur après une alerte gRPC.
+# « extend type » ajoute des champs sans modifier schema.graphqls.
+# =====================================================================
+
+extend type Query {
+    # Dernières fiches d'urgence, tous patients confondus (vue du médecin de garde)
+    fichesUrgence(recentes: Int = 10): [FicheUrgence!]!
+}
+
+extend type Mutation {
+    # Appelée par l'orchestrateur : enregistre la fiche et ajoute l'alerte au dossier du patient
+    creerFicheUrgence(fiche: FicheUrgenceInput!): FicheUrgence!
+}
+
+extend type Patient {
+    fichesUrgence: [FicheUrgence!]!
+}
+
+# Fiche enrichie : alerte (gRPC) + droits d'assurance (SOAP) + action déclenchée (REST)
+type FicheUrgence {
+    id: ID!
+    patient: Patient!
+    type: TypeAlerte!
+    niveau: NiveauAlerte!
+    message: String
+    droits: String!              # ELIGIBLE, REFUSE ou NON_VERIFIES (service SOAP indisponible)
+    motifsRefus: [String!]!
+    montantRembourse: Float!
+    action: ActionUrgence!
+    reference: String            # numéro de l'ambulance ou du rendez-vous, ou ECHEC
+    date: String!
+}
+
+input FicheUrgenceInput {
+    patientId: ID!
+    type: TypeAlerte!
+    niveau: NiveauAlerte!
+    message: String
+    droits: String!
+    motifsRefus: [String!]
+    montantRembourse: Float
+    action: ActionUrgence!
+    reference: String
+}
+
+enum ActionUrgence { AMBULANCE RENDEZ_VOUS }

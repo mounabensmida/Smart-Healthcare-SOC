@@ -6,7 +6,8 @@
 # - Accès depuis l'extérieur : la Gateway (port 8090, HTTP) et le service gRPC
 #   (port 9090, HTTP/2, pour les capteurs IoT) ; les autres services et les bases
 #   sont sur le réseau interne "backend".
-# - GraphQL et gRPC ont été ajoutés par de nouveaux blocs, sans modifier les conteneurs SOAP et REST.
+# - GraphQL, gRPC et l'orchestrateur (partie A) ont été ajoutés par de nouveaux blocs,
+#   sans modifier les conteneurs SOAP et REST.
 # =====================================================================
 
 services:
@@ -68,6 +69,20 @@ services:
       interval: 5s
       retries: 10
 
+  orchestrateur-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: orchestrateur
+      POSTGRES_USER: smarthealth
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smarthealth}
+    volumes:
+      - orchestrateur-data:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smarthealth -d orchestrateur"]
+      interval: 5s
+      retries: 10
+
   # ---------------------------------------------------------------- microservices
   soap-dossier-service:
     build: ./soap-dossier-service
@@ -118,6 +133,7 @@ services:
       REST_URL: http://rest-portail-service:8082
       SOAP_URL: http://soap-dossier-service:8081
       GRAPHQL_URL: http://graphql-dashboard-service:8084
+      ORCHESTRATEUR_URL: http://orchestrateur-service:8085
     ports:
       - "8090:8090"          # point d'entrée HTTP du client Web
     depends_on:
@@ -125,6 +141,7 @@ services:
       - rest-portail-service
       - soap-dossier-service
       - graphql-dashboard-service
+      - orchestrateur-service
     networks: [frontend, backend]
 
   graphql-dashboard-service:
@@ -148,6 +165,35 @@ services:
       - "9090:9090"          # gRPC (HTTP/2) : accès direct des capteurs IoT, hors Gateway
     networks: [frontend, backend]
 
+  # Orchestrateur (partie A) : écoute les alertes gRPC puis appelle SOAP, REST et GraphQL
+  orchestrateur-service:
+    build: ./orchestrateur-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://orchestrateur-db:5432/orchestrateur
+      SPRING_DATASOURCE_USERNAME: smarthealth
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-smarthealth}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://auth-service:8083/api/auth/jwks
+      AUTH_URL: http://auth-service:8083
+      TELEMETRIE_GRPC_HOST: grpc-telemetrie-service
+      DOSSIER_SOAP_URL: http://soap-dossier-service:8081/DossierPatientWS
+      PORTAIL_URL: http://rest-portail-service:8082
+      DASHBOARD_URL: http://graphql-dashboard-service:8084
+    depends_on:
+      orchestrateur-db:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+      grpc-telemetrie-service:
+        condition: service_started
+      soap-dossier-service:
+        condition: service_started
+      rest-portail-service:
+        condition: service_started
+      graphql-dashboard-service:
+        condition: service_started
+    networks: [backend]
+
 networks:
   frontend:     # côté client : la Gateway
   backend:      # interne : services et bases de données
@@ -157,3 +203,4 @@ volumes:
   auth-data:
   portail-data:
   dashboard-data:
+  orchestrateur-data:

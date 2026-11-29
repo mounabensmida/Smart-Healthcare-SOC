@@ -45,6 +45,11 @@ spring:
               uri: ${AUTH_URL:http://localhost:8083}
               predicates:
                 - Path=/api/auth/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: auth
+                    fallbackUri: forward:/fallback/auth
 
             # Service SOAP Dossier Patient (médecins et administrateurs)
             - id: soap-dossier-service
@@ -56,6 +61,17 @@ spring:
                   args:
                     name: soap
                     fallbackUri: forward:/fallback/soap
+
+            # Orchestrateur (partie A) : suivi des prises en charge ; placé avant /api/**
+            - id: orchestrateur-service
+              uri: ${ORCHESTRATEUR_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/prises-en-charge/**,/api/prises-en-charge
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: orchestrateur
+                    fallbackUri: forward:/fallback/orchestrateur
 
             # Service REST Portail Patient (toutes les autres URL /api/**)
             - id: rest-portail-service
@@ -77,7 +93,7 @@ spring:
                 - name: CircuitBreaker
                   args:
                     name: graphql
-                    fallbackUri: forward:/fallback/rest
+                    fallbackUri: forward:/fallback/graphql
 
             # Le service gRPC (port 9090, HTTP/2) ne passe pas par la Gateway :
             # les capteurs IoT et la centrale de surveillance s'y connectent directement.
