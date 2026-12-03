@@ -43,6 +43,7 @@ input FicheUrgenceInput {
     montantRembourse: Float
     action: ActionUrgence!
     reference: String
+    date: String          # heure de l'alerte (ISO), sinon l'heure de réception
 }
 
 enum ActionUrgence { AMBULANCE RENDEZ_VOUS }

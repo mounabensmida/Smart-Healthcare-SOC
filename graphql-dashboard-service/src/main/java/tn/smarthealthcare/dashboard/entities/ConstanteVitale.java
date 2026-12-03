@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
+@Table(indexes = @Index(columnList = "patientId, date"))   // lecture rapide des dernières mesures d'un patient
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

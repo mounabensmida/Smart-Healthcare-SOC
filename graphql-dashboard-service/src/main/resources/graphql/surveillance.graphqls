@@ -1,0 +1,50 @@
+# =====================================================================
+# Extension du schéma : surveillance en temps réel.
+# Les constantes des capteurs arrivent en continu (gRPC → orchestrateur → mutation par lot),
+# le médecin les consulte en direct. « extend type » : schema.graphqls n'est pas modifié.
+# =====================================================================
+
+extend type Query {
+    # Dernière mesure et courbe récente de chaque patient (mur de surveillance du médecin)
+    surveillance(points: Int = 24): [Surveillance!]!
+}
+
+extend type Mutation {
+    # Appelée par l'orchestrateur toutes les 5 secondes avec les mesures reçues des capteurs
+    enregistrerConstantes(constantes: [ConstanteInput!]!): Int!
+}
+
+extend type Patient {
+    profil: Profil
+}
+
+# Fiche d'identité médicale (données fictives)
+type Profil {
+    dateNaissance: String!
+    age: Int!
+    sexe: String!
+    groupeSanguin: String
+    allergies: String
+    antecedents: String
+    ville: String
+    adresse: String
+    telephone: String
+    contactUrgence: String
+    medecinTraitant: String
+}
+
+type Surveillance {
+    patient: Patient!
+    derniere: ConstanteVitale
+    # valeurs récentes, de la plus ancienne à la plus récente (mini-courbes)
+    frequences: [Int!]!
+    saturations: [Int!]!
+}
+
+input ConstanteInput {
+    patientId: ID!
+    frequenceCardiaque: Int!
+    saturationO2: Int!
+    temperature: Float!
+    date: String          # horodatage du capteur (ISO), sinon l'heure de réception
+}

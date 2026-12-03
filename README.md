@@ -25,7 +25,7 @@ Prérequis : Docker Desktop démarré.
 ```bash
 mvn package -DskipTests      # compile les 7 jars (à refaire après chaque modification du code)
 cd client-web; npm install; npm run build; cd ..   # compile le client Web (Node 22 ou plus)
-docker compose up --build    # 5 bases PostgreSQL + 7 services + client Web
+docker compose up --build    # 5 bases PostgreSQL + 7 services + flotte de capteurs + client Web
 ```
 
 - Accès : le client Web `http://localhost:4200`, la Gateway `http://localhost:8090` et le serveur gRPC
@@ -33,6 +33,19 @@ docker compose up --build    # 5 bases PostgreSQL + 7 services + client Web
   les autres services et les bases sont sur le réseau interne.
 - Chaque service a sa propre base PostgreSQL ; les données sont conservées dans des volumes Docker.
 - Arrêter : `Ctrl+C` puis `docker compose down` (ajouter `-v` pour effacer aussi les données).
+- Données de démonstration : 20 patients tunisiens fictifs (`100000000001` à `100000000020`), 3 médecins et leurs
+  comptes, chargés automatiquement au démarrage par chaque service (`DonneesDemo`, sans doublon). Les dates sont
+  calculées par rapport au jour du lancement.
+- Journée de démonstration : chaque jour, l'orchestrateur (`JourneeDemo`) rejoue dans le vrai workflow une dizaine
+  d'alertes fictives réparties entre 7 h et 22 h, à mesure que leur heure passe. Chaque espace a donc des données
+  datées du jour sans rien ajouter à la main : interventions et fiches d'urgence (médecin), supervision et journal
+  (administrateur), rendez-vous d'urgence (patient). Le scénario dépend de la date : rien n'est créé deux fois.
+  `patient01` (Hédi Ben Salem) a toujours une alerte dans la matinée.
+- Suivi des patients (portail REST, `SuiviPatients`) : chaque patient a deux consultations passées et, s'il n'en a
+  plus à venir, sa prochaine consultation de suivi est réservée chez son médecin traitant après vérification de ses
+  droits par SOAP (notification au patient). Patient, médecin et administrateur voient donc les mêmes rendez-vous.
+- Conteneur `capteurs` : 20 capteurs virtuels (`client/FlotteCapteurs`, gRPC bidirectionnel) envoient une mesure
+  toutes les 5 secondes ; un incident est simulé environ toutes les 4 minutes (`CAPTEURS_INCIDENT_SECONDES`).
 
 ## API Gateway (point d'entrée du client Web)
 
@@ -74,7 +87,7 @@ Le service REST appelle le service SOAP directement (réseau interne), sans pass
 `POST http://localhost:8083/api/auth/login` avec `{"identifiant":"patient01","motDePasse":"Demo2026!"}`
 → renvoie un jeton à mettre dans l'en-tête `Authorization: Bearer <jeton>`.
 
-Comptes : `patient01`, `patient02`, `patient03`, `medecin01`, `medecin02`, `admin01`, et le compte technique
+Comptes : `patient01` à `patient20`, `medecin01` à `medecin03`, `admin01`, et le compte technique
 `orchestrateur` (mot de passe `Demo2026!`).
 
 ## Service REST
@@ -128,7 +141,7 @@ mutation { ajouterAlerte(alerte: {patientId: "100000000004", type: CHUTE, niveau
 
 - Contrat : `grpc-telemetrie-service/src/main/resources/telemetrie.proto` (compilé par Maven *validate* / *package*)
 - 4 modèles : `AnalyserMesure` (unaire), `SuivreAlertes` (streaming serveur), `EnvoyerLot` (streaming client),
-  `Surveiller` (bidirectionnel).
+  `Surveiller` (bidirectionnel) ; `SuivreMesures` (streaming serveur) diffuse toutes les mesures reçues.
 - Seuils fictifs : FC > 120 ou < 40 → CRISE_CARDIAQUE ; SpO2 < 90 → DETRESSE_RESPIRATOIRE ; chute → CHUTE (CRITIQUE) ;
   température > 39 → FIEVRE (ATTENTION).
 - Démonstration (serveur démarré) : lancer `client/CentraleSurveillance` puis `client/CapteurVirtuel`
@@ -148,6 +161,15 @@ Règle fictive : l'ambulance part même si l'assurance refuse (urgence vitale). 
 notée en erreur et le workflow continue (état `PARTIELLE`). Suivi : `GET /api/prises-en-charge` (via la Gateway).
 L'orchestrateur se connecte avec le compte technique `orchestrateur` (rôle ADMINISTRATEUR).
 
+Règles de régulation : une seule ambulance par patient à la fois (les alertes suivantes sont rattachées à
+l'intervention en cours, statut `RATTACHEE`) et un seul rendez-vous d'urgence par patient et par jour. L'ambulance
+avance seule : `ENVOYEE` → `EN_ROUTE` (1 min) → `SUR_PLACE` (10 min) → `CLOTUREE` (35 min) ; le médecin peut
+clôturer avant (`PATCH /api/prises-en-charge/{id}/cloture`). `GET /api/prises-en-charge?jour=2026-12-03` donne
+les prises en charge d'une journée (aujourd'hui par défaut).
+
+Constantes en direct : l'orchestrateur s'abonne aussi à `SuivreMesures` et envoie les mesures par lots, toutes les
+5 secondes, à la mutation GraphQL `enregistrerConstantes`. Le service GraphQL efface les constantes de plus de 6 h.
+
 Extensions sans modification du code existant : nouvelles classes `UrgenceController`, `UrgenceService`,
 `DemandeAmbulance` dans le portail REST ; nouveau fichier `urgence.graphqls` (`extend type`) et `FicheUrgenceController`
 dans le service GraphQL.
@@ -160,8 +182,8 @@ Angular 22 (composants standalone, signaux), servi par nginx sur `http://localho
 | Espace | Écrans | Services utilisés |
 |---|---|---|
 | Patient (`patient01`) | accueil, rendez-vous (réservation avec vérification d'assurance), ordonnances, profil | REST |
-| Médecin (`medecin01`) | urgences (fiches de l'orchestrateur, actualisées toutes les 5 s), patients (filtres), dossier complet, droits assurance | GraphQL, SOAP, orchestrateur |
-| Administrateur (`admin01`) | supervision du workflow, patients, journal de traçabilité, droits assurance | REST, SOAP, orchestrateur |
+| Médecin (`medecin01`) | régulation des urgences (file des interventions, suivi de l'ambulance, mur de surveillance des 20 patients), patients (filtres), dossier façon moniteur (ECG simulé, courbes en direct toutes les 3 s), droits assurance | GraphQL, SOAP, orchestrateur |
+| Administrateur (`admin01`) | supervision du workflow (état des services, journal du jour, trace des 4 étapes), patients, journal de traçabilité, droits assurance | REST, SOAP, GraphQL, orchestrateur |
 
 Palette Soft Wellness (dégradés de vert ; vert foncé `#2F5245` ajouté pour le contraste) ; le rouge est réservé aux
 messages critiques. Le gRPC n'est pas appelé par le navigateur (il faudrait gRPC-Web) : les alertes arrivent à l'écran
@@ -169,5 +191,5 @@ par l'orchestrateur. Développement : `cd client-web; npm start` (proxy vers la 
 
 ## Tests
 
-`mvn test` depuis la racine (ou dans chaque service) : 47 tests (SOAP 7, auth 3, REST 12, Gateway 9, GraphQL 7, gRPC 3, orchestrateur 6),
-plus 11 tests du client Web : `cd client-web; npm test`.
+`mvn test` depuis la racine (ou dans chaque service) : 60 tests (SOAP 7, auth 3, REST 13, Gateway 9, GraphQL 10, gRPC 4, orchestrateur 14),
+plus 14 tests du client Web : `cd client-web; npm test`.

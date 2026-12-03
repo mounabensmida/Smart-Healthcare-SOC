@@ -13,7 +13,7 @@ Les blocs qui commencent par `@'` doivent être copiés jusqu'à la ligne `'@` c
 
 ---
 
-## Partie 1 : les tests automatiques (47 tests)
+## Partie 1 : les tests automatiques (60 tests)
 
 ```powershell
 mvn test
@@ -24,11 +24,11 @@ Résultat attendu à la fin :
 ```
 soap-dossier-service ...... SUCCESS   (7 tests)
 auth-service .............. SUCCESS   (3 tests)
-rest-portail-service ...... SUCCESS   (12 tests)
+rest-portail-service ...... SUCCESS   (13 tests)
 api-gateway ............... SUCCESS   (9 tests)
-graphql-dashboard-service . SUCCESS   (7 tests)
-grpc-telemetrie-service ... SUCCESS   (3 tests)
-orchestrateur-service ..... SUCCESS   (6 tests)
+graphql-dashboard-service . SUCCESS   (10 tests)
+grpc-telemetrie-service ... SUCCESS   (4 tests)
+orchestrateur-service ..... SUCCESS   (14 tests)
 BUILD SUCCESS
 ```
 
@@ -245,8 +245,8 @@ Ouvrir **http://localhost:4200** dans le navigateur, puis se connecter avec un c
 | Compte | À vérifier |
 |---|---|
 | `patient01` | Rendez-vous → Réserver un créneau : « Rendez-vous confirmé, 28 DT seront remboursés » |
-| `medecin01` | Urgences : les fiches du 3.7 et leur parcours gRPC → SOAP → REST → GraphQL ; Patients → filtre ; Droits assurance → assuré 02 : refus, droits expirés |
-| `admin01` | Supervision (état de chaque alerte) ; Journal : opérations SOAP avec leur auteur |
+| `medecin01` | Urgences : les 20 patients du mur de surveillance bougent toutes les 3 s ; un incident simulé (environ toutes les 4 min) ou le capteur du 3.7 fait apparaître une intervention avec le suivi de l'ambulance ; bouton Clôturer ; clic sur un patient → dossier façon moniteur (ECG simulé, courbes) ; Patients → filtre Cardiologie + risque élevé : 7 patients ; Droits assurance → assuré 02 : refus, droits expirés |
+| `admin01` | Supervision : état des 6 services, prises en charge du jour, clic sur une ligne → trace des 4 étapes (gRPC → SOAP → REST → GraphQL) ; Journal : opérations SOAP avec leur auteur |
 
 Tests du client Web (sans Docker) :
 
@@ -254,7 +254,7 @@ Tests du client Web (sans Docker) :
 cd client-web; npm test; cd ..
 ```
 
-Attendu : `Tests  11 passed`.
+Attendu : `Tests  14 passed`.
 
 ---
 

@@ -102,6 +102,24 @@ class TelemetrieTest {
         assertEquals(Telemetrie.TypeAlerte.CHUTE, recuesParCentrale.get(0).getType());
     }
 
+    @Test
+    void lAbonneAuxMesuresRecoitToutesLesMesures() throws Exception {
+        TelemetrieServiceGrpc.TelemetrieServiceStub stub = TelemetrieServiceGrpc.newStub(channel);
+        List<Telemetrie.Mesure> mesuresRecues = new CopyOnWriteArrayList<>();
+        stub.suivreMesures(Telemetrie.SuiviRequest.newBuilder().setCentrale("test").build(),
+                observateur(mesuresRecues, new CountDownLatch(1)));
+
+        CountDownLatch fin = new CountDownLatch(1);
+        StreamObserver<Telemetrie.Mesure> capteur = stub.surveiller(observateur(new CopyOnWriteArrayList<>(), fin));
+        capteur.onNext(mesure(72, 98, 36.7, false));   // normale
+        capteur.onNext(mesure(140, 97, 36.8, false));  // critique
+        capteur.onCompleted();
+
+        assertTrue(fin.await(5, TimeUnit.SECONDS));
+        assertEquals(2, mesuresRecues.size());          // normales ET critiques : constantes en direct
+        assertEquals(140, mesuresRecues.get(1).getFrequenceCardiaque());
+    }
+
     /** Observateur qui range les réponses dans une liste et signale la fin du flux. */
     static <T> StreamObserver<T> observateur(List<T> reponses, CountDownLatch fin) {
         return new StreamObserver<>() {

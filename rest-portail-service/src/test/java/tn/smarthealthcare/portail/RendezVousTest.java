@@ -40,7 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Tests du portail REST. Le service SOAP est remplacé par un mock (@MockitoBean) ;
  * les jetons JWT sont simulés avec spring-security-test.
  */
-@SpringBootTest
+@SpringBootTest(properties = "suivi.actif=false")   // le suivi automatique est testé dans SuiviPatientsTest
 @AutoConfigureMockMvc
 class RendezVousTest {
 

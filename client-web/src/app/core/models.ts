@@ -70,7 +70,39 @@ export interface PatientDossier {
   alertes?: { type: string; niveau: string; message: string; date: string }[];
   traitements?: { medicament: string; posologie: string }[];
   historiqueSoins?: { date: string; type: string; description: string }[];
-  fichesUrgence?: { type: string; droits: string; action: string; reference: string; date: string }[];
+  fichesUrgence?: { type: string; niveau?: string; message?: string; droits: string; action: string; reference: string; date: string }[];
+  profil?: Profil | null;
+}
+
+export interface Constante {
+  frequenceCardiaque: number;
+  saturationO2: number;
+  temperature: number;
+  date: string;
+}
+
+/** Fiche d'identité médicale (données fictives). */
+export interface Profil {
+  dateNaissance: string;
+  age: number;
+  sexe: 'F' | 'M';
+  groupeSanguin: string;
+  allergies: string;
+  antecedents: string;
+  ville: string;
+  adresse: string;
+  telephone: string;
+  contactUrgence: string;
+  medecinTraitant: string;
+}
+
+/** Mur de surveillance : dernière mesure et valeurs récentes de chaque patient. */
+export interface Surveillance {
+  patient: { id: string; nom: string; prenom: string; service: string; niveauRisque: 'FAIBLE' | 'MOYEN' | 'ELEVE';
+    profil: { age: number; sexe: 'F' | 'M'; ville: string } | null };
+  derniere: Constante | null;
+  frequences: number[];
+  saturations: number[];
 }
 
 // ------------------------------------------------------------------ SOAP (dossier patient, assurance)
@@ -106,4 +138,12 @@ export interface PriseEnCharge {
   etat: 'TERMINEE' | 'PARTIELLE';
   erreurs: string;
   dateReception: string;
+  dateFin: string | null;
+  // ENVOYEE, EN_ROUTE, SUR_PLACE, CLOTUREE (ambulance), PROGRAMME (rendez-vous), ECHEC ou RATTACHEE
+  statutIntervention: string | null;
+  interventionId: number | null;
+  dateCloture: string | null;
 }
+
+/** Disponibilité des services, vue par l'orchestrateur. */
+export type EtatServices = Record<string, boolean>;

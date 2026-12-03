@@ -45,12 +45,14 @@ import { PatientDossier } from '../../core/models';
       @if (erreur()) { <div class="message message-critique" role="alert">{{ erreur() }}</div> }
 
       <table class="tableau">
-        <thead><tr><th>Identifiant</th><th>Patient</th><th>Service</th><th>Pathologie</th><th>Risque</th></tr></thead>
+        <thead><tr><th>Identifiant</th><th>Patient</th><th>Âge</th><th>Ville</th><th>Service</th><th>Pathologie</th><th>Risque</th></tr></thead>
         <tbody>
           @for (p of patients(); track p.id) {
             <tr class="cliquable" (click)="ouvrir(p.id)" (keydown.enter)="ouvrir(p.id)" tabindex="0">
               <td class="mono">{{ p.id }}</td>
               <td><strong>{{ p.prenom }} {{ p.nom }}</strong></td>
+              <td>{{ p.profil?.age ?? '-' }}</td>
+              <td>{{ p.profil?.ville ?? '-' }}</td>
               <td>{{ p.service }}</td>
               <td>{{ p.pathologie }}</td>
               <td>
@@ -59,7 +61,7 @@ import { PatientDossier } from '../../core/models';
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="5" class="vide">Aucun patient ne correspond à ces critères.</td></tr>
+            <tr><td colspan="7" class="vide">Aucun patient ne correspond à ces critères.</td></tr>
           }
         </tbody>
       </table>
@@ -70,7 +72,7 @@ export class PatientsMedecin implements OnInit {
   private readonly dashboard = inject(DashboardService);
   private readonly router = inject(Router);
 
-  protected readonly services = ['Cardiologie', 'Pneumologie', 'Médecine générale'];
+  protected readonly services = ['Cardiologie', 'Pneumologie', 'Médecine générale', 'Endocrinologie'];
   protected service = '';
   protected pathologie = '';
   protected niveauRisque = '';

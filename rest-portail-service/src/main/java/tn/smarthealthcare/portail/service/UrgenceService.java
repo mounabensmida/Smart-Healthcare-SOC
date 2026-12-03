@@ -10,6 +10,8 @@ import tn.smarthealthcare.portail.entities.*;
 import tn.smarthealthcare.portail.repositories.*;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 /**
  * Urgences déclenchées par l'orchestrateur (partie A) : envoi d'une ambulance ou réservation
@@ -62,7 +64,8 @@ public class UrgenceService {
                 statutAssurance, montantRembourse, maintenant));
         historiqueRepository.save(new HistoriqueRendezVous(null, rdv.getId(), maintenant, demandeur,
                 "Création en urgence (assurance " + statutAssurance + ")"));
-        notificationService.envoyer(patient.getCompte(), "Un rendez-vous d'urgence vous a été réservé le " + rdv.getDebut() + ".");
+        notificationService.envoyer(patient.getCompte(), "Un rendez-vous d'urgence vous a été réservé le "
+                + rdv.getDebut().format(DateTimeFormatter.ofPattern("EEEE d MMMM 'à' HH'h'mm", Locale.FRENCH)) + ".");
         return rdv;
     }
 

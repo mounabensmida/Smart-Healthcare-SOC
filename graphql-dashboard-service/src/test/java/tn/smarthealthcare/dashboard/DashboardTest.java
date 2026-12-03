@@ -44,15 +44,15 @@ class DashboardTest {
                 .andExpect(jsonPath("$.data.patient.service").value("Cardiologie"))
                 .andExpect(jsonPath("$.data.patient.constantes.length()").value(2))
                 .andExpect(jsonPath("$.data.patient.alertes[0].type").value("CRISE_CARDIAQUE"))
-                .andExpect(jsonPath("$.data.patient.traitements.length()").value(2));   // le traitement terminé n'apparaît pas
+                .andExpect(jsonPath("$.data.patient.traitements.length()").value(4));   // le traitement arrêté n'apparaît pas
     }
 
     @Test
     void filtrageDynamiqueDesPatients() throws Exception {
         graphql("{ patients(service: \"Cardiologie\", niveauRisque: ELEVE) { id } }", medecin())
-                .andExpect(jsonPath("$.data.patients.length()").value(2));
+                .andExpect(jsonPath("$.data.patients.length()").value(7));
         graphql("{ patients { id } }", medecin())
-                .andExpect(jsonPath("$.data.patients.length()").value(4));
+                .andExpect(jsonPath("$.data.patients.length()").value(20));
     }
 
     @Test

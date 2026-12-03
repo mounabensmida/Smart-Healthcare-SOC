@@ -11,7 +11,9 @@ export function messageErreur(erreur: unknown): string {
       case 403: return "Vous n'avez pas accès à cette fonction.";
       case 404: return detail ?? 'Élément introuvable.';
       case 409: return detail ?? 'Ce créneau vient d\'être réservé. Choisissez-en un autre.';
-      case 503: return detail ?? 'Ce service est momentanément indisponible.';
+      case 502:   // nginx n'atteint pas la Gateway : en général, la plateforme est encore en train de démarrer
+      case 504: return 'La plateforme démarre encore (environ 1 minute après le lancement). Réessayez dans quelques secondes.';
+      case 503: return detail ??'Ce service est momentanément indisponible.';
       default: return detail ?? 'Une erreur est survenue. Réessayez.';
     }
   }
@@ -44,7 +46,14 @@ export const LIBELLES: Record<string, string> = {
   PLAFOND_DEPASSE: 'Plafond dépassé',
   PATIENT_NON_ELIGIBLE: 'Patient non éligible',
   PRESTATION_NON_COUVERTE: 'Prestation non couverte',
-  INFORMATIONS_INVALIDES: 'Informations invalides'
+  INFORMATIONS_INVALIDES: 'Informations invalides',
+  ENVOYEE: 'Ambulance envoyée',
+  EN_ROUTE: 'En route',
+  SUR_PLACE: 'Sur place',
+  CLOTUREE: 'Clôturée',
+  PROGRAMME: 'Rendez-vous programmé',
+  ECHEC: 'Non déclenchée',
+  RATTACHEE: 'Rattachée'
 };
 
 export function libelle(code: string | null | undefined): string {

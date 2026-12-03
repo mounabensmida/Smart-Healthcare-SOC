@@ -18,11 +18,14 @@ public class TelemetrieGrpcService extends TelemetrieServiceGrpc.TelemetrieServi
 
     /** Centrales de surveillance abonnées (streaming serveur). */
     private final List<StreamObserver<Telemetrie.Alerte>> centrales = new CopyOnWriteArrayList<>();
+    /** Abonnés au flux de toutes les mesures (l'orchestrateur, pour les constantes en direct). */
+    private final List<StreamObserver<Telemetrie.Mesure>> abonnesMesures = new CopyOnWriteArrayList<>();
 
     // ------------------------------------------------------------------ 1. unaire
 
     @Override
     public void analyserMesure(Telemetrie.Mesure request, StreamObserver<Telemetrie.Alerte> responseObserver) {
+        diffuserMesure(request);
         Telemetrie.Alerte alerte = analyser(request);
         diffuser(alerte);
         responseObserver.onNext(alerte);
@@ -50,6 +53,7 @@ public class TelemetrieGrpcService extends TelemetrieServiceGrpc.TelemetrieServi
             @Override
             public void onNext(Telemetrie.Mesure mesure) {
                 nombre++;
+                diffuserMesure(mesure);
                 sommeFrequence += mesure.getFrequenceCardiaque();
                 Telemetrie.Alerte alerte = analyser(mesure);
                 if (alerte.getNiveau() != Telemetrie.NiveauAlerte.NORMAL) {
@@ -85,6 +89,7 @@ public class TelemetrieGrpcService extends TelemetrieServiceGrpc.TelemetrieServi
             @Override
             public void onNext(Telemetrie.Mesure mesure) {
                 // une réponse immédiate pour chaque mesure reçue
+                diffuserMesure(mesure);
                 Telemetrie.Alerte alerte = analyser(mesure);
                 diffuser(alerte);
                 responseObserver.onNext(alerte);
@@ -99,6 +104,15 @@ public class TelemetrieGrpcService extends TelemetrieServiceGrpc.TelemetrieServi
                 responseObserver.onCompleted();
             }
         };
+    }
+
+    // ------------------------------------------------------------------ 5. streaming serveur (ajout)
+
+    @Override
+    public void suivreMesures(Telemetrie.SuiviRequest request, StreamObserver<Telemetrie.Mesure> responseObserver) {
+        // comme suivreAlertes : le flux reste ouvert, chaque mesure reçue sera envoyée par diffuserMesure()
+        abonnesMesures.add(responseObserver);
+        System.out.println("Abonné aux mesures : " + request.getCentrale());
     }
 
     // ------------------------------------------------------------------ règles métier
@@ -143,9 +157,24 @@ public class TelemetrieGrpcService extends TelemetrieServiceGrpc.TelemetrieServi
         if (alerte.getNiveau() == Telemetrie.NiveauAlerte.NORMAL) return;
         for (StreamObserver<Telemetrie.Alerte> centrale : centrales) {
             try {
-                centrale.onNext(alerte);
+                synchronized (centrale) {   // plusieurs capteurs peuvent écrire en même temps
+                    centrale.onNext(alerte);
+                }
             } catch (RuntimeException e) {
                 centrales.remove(centrale);   // centrale déconnectée
+            }
+        }
+    }
+
+    /** Envoie chaque mesure reçue aux abonnés de SuivreMesures. */
+    private void diffuserMesure(Telemetrie.Mesure mesure) {
+        for (StreamObserver<Telemetrie.Mesure> abonne : abonnesMesures) {
+            try {
+                synchronized (abonne) {
+                    abonne.onNext(mesure);
+                }
+            } catch (RuntimeException e) {
+                abonnesMesures.remove(abonne);   // abonné déconnecté
             }
         }
     }

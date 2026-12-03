@@ -39,4 +39,11 @@ public class PriseEnCharge {
     private String erreurs;
     private LocalDateTime dateReception;
     private LocalDateTime dateFin;
+
+    // Suivi de l'intervention : ENVOYEE, EN_ROUTE, SUR_PLACE, CLOTUREE (ambulance), PROGRAMME (rendez-vous),
+    // ECHEC (action non déclenchée) ou RATTACHEE (alerte ajoutée à une intervention déjà en cours)
+    private String statutIntervention;
+    // pour une alerte RATTACHEE : numéro de la prise en charge qui a déclenché l'intervention
+    private Long interventionId;
+    private LocalDateTime dateCloture;
 }

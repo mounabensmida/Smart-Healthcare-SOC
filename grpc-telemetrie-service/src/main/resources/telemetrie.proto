@@ -24,6 +24,10 @@ service TelemetrieService {
 
   // Bidirectionnel : le capteur envoie en continu, le serveur répond à chaque mesure
   rpc Surveiller (stream Mesure) returns (stream Alerte);
+
+  // Streaming serveur (ajout) : l'orchestrateur reçoit toutes les mesures des capteurs, pour
+  // afficher les constantes vitales en direct sur le tableau de bord
+  rpc SuivreMesures (SuiviRequest) returns (stream Mesure);
 }
 
 // ----------------------------------------------------------------- énumérations

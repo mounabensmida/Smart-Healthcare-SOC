@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { PatientDossier } from '../models';
+import { Constante, PatientDossier, Surveillance } from '../models';
 
 interface ReponseGraphQL<T> {
   data: T;
@@ -32,7 +32,7 @@ export class DashboardService {
     return this.requete<{ patients: PatientDossier[] }>(
       `query($service: String, $pathologie: String, $niveauRisque: NiveauRisque) {
          patients(service: $service, pathologie: $pathologie, niveauRisque: $niveauRisque) {
-           id nom prenom service pathologie niveauRisque
+           id nom prenom service pathologie niveauRisque profil { age sexe ville }
          }
        }`,
       { service, pathologie, niveauRisque }
@@ -45,15 +45,44 @@ export class DashboardService {
       `query($id: ID!, $offset: Int) {
          patient(id: $id) {
            id nom prenom service pathologie niveauRisque
-           constantes(dernieres: 8) { frequenceCardiaque saturationO2 temperature date }
+           profil { dateNaissance age sexe groupeSanguin allergies antecedents ville adresse telephone contactUrgence medecinTraitant }
+           constantes(dernieres: 120) { frequenceCardiaque saturationO2 temperature date }
            alertes(recentes: 5) { type niveau message date }
            traitements { medicament posologie }
            historiqueSoins(limit: 4, offset: $offset) { date type description }
-           fichesUrgence { type droits action reference date }
+           fichesUrgence { type niveau message droits action reference date }
          }
        }`,
       { id, offset: offsetSoins }
     ).pipe(map(d => d.patient));
+  }
+
+  /** Rafraîchissement en direct : seulement les champs qui changent (constantes, alertes, fiches). */
+  direct(id: string) {
+    return this.requete<{ patient: Pick<PatientDossier, 'alertes' | 'fichesUrgence'> & { constantes: Constante[] } }>(
+      `query($id: ID!) {
+         patient(id: $id) {
+           constantes(dernieres: 120) { frequenceCardiaque saturationO2 temperature date }
+           alertes(recentes: 5) { type niveau message date }
+           fichesUrgence { type niveau message droits action reference date }
+         }
+       }`,
+      { id }
+    ).pipe(map(d => d.patient));
+  }
+
+  /** Mur de surveillance : dernière mesure et courbe récente de chaque patient. */
+  surveillance(points = 24) {
+    return this.requete<{ surveillance: Surveillance[] }>(
+      `query($points: Int) {
+         surveillance(points: $points) {
+           patient { id nom prenom service niveauRisque profil { age sexe ville } }
+           derniere { frequenceCardiaque saturationO2 temperature date }
+           frequences saturations
+         }
+       }`,
+      { points }
+    ).pipe(map(d => d.surveillance));
   }
 
   /** Historique des soins seul, par morceaux : on ne recharge pas tout le dossier. */

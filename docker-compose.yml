@@ -9,6 +9,9 @@
 #   sont sur le réseau interne "backend".
 # - GraphQL, gRPC et l'orchestrateur (partie A) ont été ajoutés par de nouveaux blocs,
 #   sans modifier les conteneurs SOAP et REST.
+# - Le conteneur "capteurs" simule les capteurs à domicile de 20 patients fictifs.
+# - Données de démonstration chargées automatiquement au démarrage. Pour repartir de zéro
+#   (supprime TOUTES les données des bases) : docker compose down -v
 # =====================================================================
 
 services:
@@ -147,6 +150,7 @@ services:
       - soap-dossier-service
       - graphql-dashboard-service
       - orchestrateur-service
+      - capteurs
     networks: [frontend, backend]
 
   graphql-dashboard-service:
@@ -172,6 +176,21 @@ services:
     ports:
       - "9090:9090"          # gRPC (HTTP/2) : accès direct des capteurs IoT, hors Gateway
     networks: [frontend, backend]
+
+  # Flotte de 20 capteurs IoT virtuels (données fictives) : une mesure toutes les 5 s par patient,
+  # en streaming gRPC bidirectionnel ; même jar que le service gRPC, autre classe principale
+  capteurs:
+    build: ./grpc-telemetrie-service
+    entrypoint: ["java", "-cp", "app.jar",
+                 "-Dloader.main=tn.smarthealthcare.telemetrie.client.FlotteCapteurs",
+                 "org.springframework.boot.loader.launch.PropertiesLauncher"]
+    environment:
+      TZ: Africa/Tunis
+      CAPTEURS_HOST: grpc-telemetrie-service
+      CAPTEURS_INCIDENT_SECONDES: 240     # un incident simulé toutes les 4 minutes en moyenne
+    depends_on:
+      - grpc-telemetrie-service
+    networks: [backend]
 
   # Orchestrateur (partie A) : écoute les alertes gRPC puis appelle SOAP, REST et GraphQL
   orchestrateur-service:

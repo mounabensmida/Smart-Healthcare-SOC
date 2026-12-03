@@ -54,7 +54,8 @@ public class FicheUrgenceController {
         if (!patientRepository.existsById(fiche.patientId())) {
             throw new IllegalArgumentException("Patient inconnu : " + fiche.patientId());
         }
-        LocalDateTime maintenant = LocalDateTime.now();
+        // heure de l'alerte si elle est fournie (journée de démonstration rejouée), sinon maintenant
+        LocalDateTime maintenant = fiche.date() == null ? LocalDateTime.now() : LocalDateTime.parse(fiche.date());
         // l'alerte rejoint aussi l'historique du patient (champ Patient.alertes)
         alerteRepository.save(new Alerte(null, fiche.patientId(), fiche.type(), fiche.niveau(), fiche.message(), maintenant));
         return ficheRepository.save(new FicheUrgence(null, fiche.patientId(), fiche.type(), fiche.niveau(),

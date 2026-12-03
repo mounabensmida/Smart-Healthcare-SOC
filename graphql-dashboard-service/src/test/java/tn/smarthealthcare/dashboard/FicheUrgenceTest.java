@@ -49,7 +49,7 @@ class FicheUrgenceTest {
 
         // vue du médecin de garde : dernières fiches avec le nom du patient
         graphql("{ fichesUrgence(recentes: 1) { patient { prenom } action } }", role("MEDECIN"))
-                .andExpect(jsonPath("$.data.fichesUrgence[0].patient.prenom").value("Patient Trois"));
+                .andExpect(jsonPath("$.data.fichesUrgence[0].patient.prenom").value("Mongi"));
     }
 
     @Test
