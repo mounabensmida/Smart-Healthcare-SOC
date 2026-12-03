@@ -10,6 +10,7 @@ Projet Service Oriented Computing 2026-2027. Spring Boot 3.5, Java 17, Maven.
 | `graphql-dashboard-service` | GraphQL (Spring for GraphQL) | 8084 | Tableau de bord médical |
 | `grpc-telemetrie-service` | gRPC (Protobuf, HTTP/2) | 9090 | Télémétrie IoT et alertes temps réel |
 | `orchestrateur-service` | Orchestration (partie A) | 8085 | Workflow alerte gRPC → SOAP → REST → GraphQL |
+| `client-web` | Angular 22 + nginx | 4200 | Client Web (partie B) : un espace par rôle |
 | `api-gateway` | Spring Cloud Gateway | 8090 | point d'entrée unique (8080 est pris par Oracle sur ce PC) |
 
 ## Lancer sans Docker
@@ -23,10 +24,12 @@ Prérequis : Docker Desktop démarré.
 
 ```bash
 mvn package -DskipTests      # compile les 7 jars (à refaire après chaque modification du code)
-docker compose up --build    # 5 bases PostgreSQL + 7 services
+cd client-web; npm install; npm run build; cd ..   # compile le client Web (Node 22 ou plus)
+docker compose up --build    # 5 bases PostgreSQL + 7 services + client Web
 ```
 
-- Accès : la Gateway `http://localhost:8090` et le serveur gRPC `localhost:9090` (capteurs IoT) ;
+- Accès : le client Web `http://localhost:4200`, la Gateway `http://localhost:8090` et le serveur gRPC
+  `localhost:9090` (capteurs IoT) ;
   les autres services et les bases sont sur le réseau interne.
 - Chaque service a sa propre base PostgreSQL ; les données sont conservées dans des volumes Docker.
 - Arrêter : `Ctrl+C` puis `docker compose down` (ajouter `-v` pour effacer aussi les données).
@@ -149,6 +152,22 @@ Extensions sans modification du code existant : nouvelles classes `UrgenceContro
 `DemandeAmbulance` dans le portail REST ; nouveau fichier `urgence.graphqls` (`extend type`) et `FicheUrgenceController`
 dans le service GraphQL.
 
+## Client Web (partie B)
+
+Angular 22 (composants standalone, signaux), servi par nginx sur `http://localhost:4200`. nginx relaie `/api`,
+`/graphql` et `/DossierPatientWS` vers la Gateway : le navigateur ne parle qu'à une seule adresse.
+
+| Espace | Écrans | Services utilisés |
+|---|---|---|
+| Patient (`patient01`) | accueil, rendez-vous (réservation avec vérification d'assurance), ordonnances, profil | REST |
+| Médecin (`medecin01`) | urgences (fiches de l'orchestrateur, actualisées toutes les 5 s), patients (filtres), dossier complet, droits assurance | GraphQL, SOAP, orchestrateur |
+| Administrateur (`admin01`) | supervision du workflow, patients, journal de traçabilité, droits assurance | REST, SOAP, orchestrateur |
+
+Palette Soft Wellness (dégradés de vert ; vert foncé `#2F5245` ajouté pour le contraste) ; le rouge est réservé aux
+messages critiques. Le gRPC n'est pas appelé par le navigateur (il faudrait gRPC-Web) : les alertes arrivent à l'écran
+par l'orchestrateur. Développement : `cd client-web; npm start` (proxy vers la Gateway, `http://localhost:4200`).
+
 ## Tests
 
-`mvn test` depuis la racine (ou dans chaque service) : 47 tests (SOAP 7, auth 3, REST 12, Gateway 9, GraphQL 7, gRPC 3, orchestrateur 6).
+`mvn test` depuis la racine (ou dans chaque service) : 47 tests (SOAP 7, auth 3, REST 12, Gateway 9, GraphQL 7, gRPC 3, orchestrateur 6),
+plus 11 tests du client Web : `cd client-web; npm test`.

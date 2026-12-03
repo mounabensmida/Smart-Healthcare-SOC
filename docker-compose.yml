@@ -1,6 +1,7 @@
 # =====================================================================
 # Smart Healthcare - orchestration Docker
-#   docker compose up --build      puis   http://localhost:8090 (API Gateway)
+#   docker compose up --build      puis   http://localhost:4200 (client Web)
+#                                         et http://localhost:8090 (API Gateway)
 #
 # - Chaque microservice a SA propre base PostgreSQL (aucune base partagée).
 # - Accès depuis l'extérieur : la Gateway (port 8090, HTTP) et le service gRPC
@@ -87,6 +88,7 @@ services:
   soap-dossier-service:
     build: ./soap-dossier-service
     environment:
+      TZ: Africa/Tunis                 # heure locale (sinon UTC dans le conteneur)
       SPRING_DATASOURCE_URL: jdbc:postgresql://dossier-db:5432/dossier
       SPRING_DATASOURCE_USERNAME: smarthealth
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-smarthealth}
@@ -99,6 +101,7 @@ services:
   auth-service:
     build: ./auth-service
     environment:
+      TZ: Africa/Tunis                 # heure locale (sinon UTC dans le conteneur)
       SPRING_DATASOURCE_URL: jdbc:postgresql://auth-db:5432/auth
       SPRING_DATASOURCE_USERNAME: smarthealth
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-smarthealth}
@@ -111,6 +114,7 @@ services:
   rest-portail-service:
     build: ./rest-portail-service
     environment:
+      TZ: Africa/Tunis                 # heure locale (sinon UTC dans le conteneur)
       SPRING_DATASOURCE_URL: jdbc:postgresql://portail-db:5432/portail
       SPRING_DATASOURCE_USERNAME: smarthealth
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-smarthealth}
@@ -129,6 +133,7 @@ services:
   api-gateway:
     build: ./api-gateway
     environment:
+      TZ: Africa/Tunis                 # heure locale (sinon UTC dans le conteneur)
       AUTH_URL: http://auth-service:8083
       REST_URL: http://rest-portail-service:8082
       SOAP_URL: http://soap-dossier-service:8081
@@ -147,6 +152,7 @@ services:
   graphql-dashboard-service:
     build: ./graphql-dashboard-service
     environment:
+      TZ: Africa/Tunis                 # heure locale (sinon UTC dans le conteneur)
       SPRING_DATASOURCE_URL: jdbc:postgresql://dashboard-db:5432/dashboard
       SPRING_DATASOURCE_USERNAME: smarthealth
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-smarthealth}
@@ -161,6 +167,8 @@ services:
 
   grpc-telemetrie-service:
     build: ./grpc-telemetrie-service
+    environment:
+      TZ: Africa/Tunis
     ports:
       - "9090:9090"          # gRPC (HTTP/2) : accès direct des capteurs IoT, hors Gateway
     networks: [frontend, backend]
@@ -169,6 +177,7 @@ services:
   orchestrateur-service:
     build: ./orchestrateur-service
     environment:
+      TZ: Africa/Tunis                 # heure locale (sinon UTC dans le conteneur)
       SPRING_DATASOURCE_URL: jdbc:postgresql://orchestrateur-db:5432/orchestrateur
       SPRING_DATASOURCE_USERNAME: smarthealth
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-smarthealth}
@@ -193,6 +202,15 @@ services:
       graphql-dashboard-service:
         condition: service_started
     networks: [backend]
+
+  # Client Web (partie B) : nginx sert l'application Angular et relaie les appels vers la Gateway
+  client-web:
+    build: ./client-web
+    ports:
+      - "4200:80"            # http://localhost:4200
+    depends_on:
+      - api-gateway
+    networks: [frontend]
 
 networks:
   frontend:     # côté client : la Gateway

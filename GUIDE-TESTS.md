@@ -37,16 +37,25 @@ double réservation (409), rôles, requêtes GraphQL, 4 modèles gRPC, etc.
 
 ---
 
-## Partie 2 : lancer toute l'application (une seule commande)
+## Partie 2 : lancer toute l'application (3 commandes)
 
 ```powershell
-mvn package -DskipTests; docker compose up -d --build
+mvn package -DskipTests
+```
+
+```powershell
+cd client-web; npm install; npm run build; cd ..
+```
+
+```powershell
+docker compose up -d --build
 ```
 
 - `mvn package` fabrique les 7 fichiers `.jar` ;
-- `docker compose up -d` lance 5 bases PostgreSQL et 7 services en arrière-plan.
+- `npm run build` compile le client Web (`npm install` seulement la première fois) ;
+- `docker compose up -d` lance 5 bases PostgreSQL, 7 services et le client Web en arrière-plan.
 
-Attendre environ **1 minute**, puis vérifier que les 12 lignes sont `Up` :
+Attendre environ **1 minute**, puis vérifier que les 13 lignes sont `Up` :
 
 ```powershell
 docker compose ps
@@ -227,6 +236,25 @@ La fiche d'urgence sur le tableau de bord du médecin (fonction `Send-GraphQL` d
 ```powershell
 Send-GraphQL '{ fichesUrgence(recentes: 3) { patient { prenom } type droits reference } }' $HM
 ```
+
+### 3.8 Client Web (partie B)
+
+Ouvrir **http://localhost:4200** dans le navigateur, puis se connecter avec un compte de démonstration
+(mot de passe `Demo2026!`) :
+
+| Compte | À vérifier |
+|---|---|
+| `patient01` | Rendez-vous → Réserver un créneau : « Rendez-vous confirmé, 28 DT seront remboursés » |
+| `medecin01` | Urgences : les fiches du 3.7 et leur parcours gRPC → SOAP → REST → GraphQL ; Patients → filtre ; Droits assurance → assuré 02 : refus, droits expirés |
+| `admin01` | Supervision (état de chaque alerte) ; Journal : opérations SOAP avec leur auteur |
+
+Tests du client Web (sans Docker) :
+
+```powershell
+cd client-web; npm test; cd ..
+```
+
+Attendu : `Tests  11 passed`.
 
 ---
 
